@@ -220,6 +220,15 @@ Use `--save` flag or save manually to `~/clawd/drafts/x-research-{topic-slug}-{Y
 - **Expert takes only?** Use `from:` or `--min-likes 50`
 - **Substance over hot takes?** Search with `has:links`
 
+## Coordinated Spam Detection
+
+When analyzing search results, watch for these patterns that indicate coordinated campaigns rather than organic discourse:
+
+1. **Identical narratives from multiple accounts**: If 3+ accounts post the same story (same numbers, same "student built a bot" framing, same referral links) — it's a coordinated campaign. Flag it explicitly in your briefing and exclude individual tweets from key findings.
+2. **Engagement farming tells**: Extraordinary ROI claims ($500→$50K), "comment X to get my free guide", referral links, Telegram group funnels, and "DM me" CTAs are engagement farming, not real signal.
+3. **KOL/influencer campaigns**: When multiple mid-tier accounts (5K-50K followers) post nearly identical talking points about a project within 24-48 hours, it's likely a paid campaign. Note this in your briefing — the talking points may still contain real information, but the amplification is artificial.
+4. **What to do with spam**: Don't just filter it out silently. If a significant portion of results (>30%) are coordinated spam, this is itself a finding worth reporting — it tells the reader about the state of the discourse and what information environment they're operating in.
+
 ## Search Strategy by Question Type
 
 - **Event reactions** ("What did people think of X keynote/launch?"): Use `--sort recent --since 1d` for at least one query to capture post-event reactions. Combine with `--sort likes` for best overall takes. If the event is very recent (< 24h), prioritize `--sort recent` over `--sort likes` since engagement hasn't accumulated yet.
