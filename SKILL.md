@@ -203,6 +203,8 @@ Synthesis rules:
 - **Max 5-10 tweets per theme** — pick the most informative, not all of them
 - **Always attribute**: Include @username and engagement metrics
 - **Highlight disagreements**: When two credible voices disagree, surface both
+- **Filter promotional content during synthesis**: Even if promotional tweets passed the search filters, exclude them from the final briefing. A tweet is promotional if it: (1) promotes a specific product/service the author is affiliated with, (2) includes referral links or discount codes, (3) makes extraordinary claims without evidence ("replaced $225K in tools", "made $10K in a day"), (4) reads like marketing copy rather than genuine opinion. When in doubt, prefer tweets from individuals over brand accounts, and tweets with specific details over vague superlatives.
+- **Account credibility check**: Prefer tweets from builders, researchers, and practitioners over influencer/KOL accounts. Red flags: account bio says "DMs open for collabs", high follower count but generic content, multiple posts on same topic with identical framing (coordinated campaign).
 
 ### 6. Save
 
