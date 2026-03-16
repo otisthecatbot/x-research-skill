@@ -218,6 +218,14 @@ Use `--save` flag or save manually to `~/clawd/drafts/x-research-{topic-slug}-{Y
 - **Expert takes only?** Use `from:` or `--min-likes 50`
 - **Substance over hot takes?** Search with `has:links`
 
+## Search Strategy by Question Type
+
+- **Event reactions** ("What did people think of X keynote/launch?"): Use `--sort recent --since 1d` for at least one query to capture post-event reactions. Combine with `--sort likes` for best overall takes. If the event is very recent (< 24h), prioritize `--sort recent` over `--sort likes` since engagement hasn't accumulated yet.
+- **Niche protocols with low X presence** (DeFi insurance, specific standards): When named protocol searches return very few results, broaden to the problem space. E.g., if "Nexus Mutual" returns little, also search "DeFi insurance" or "protocol cover" or "smart contract exploit insurance". Search for adjacent ecosystems that discuss the same problem.
+- **"This week" questions**: Use `--since 7d` (default) but also include one `--since 1d --sort recent` query to catch breaking developments that haven't accumulated likes yet.
+- **Competitive comparisons** ("X vs Y vs Z"): Run one broad comparison query, then one query per named competitor for their specific community's perspective.
+- **Ecosystem pulse** ("What's new in X?"): Prefer `--sort likes` for established signals, but include one `--sort recent --since 1d` query for breaking developments.
+
 ## Heartbeat Integration
 
 On heartbeat, can run `watchlist check` to see if key accounts posted anything notable. Flag to Frank only if genuinely interesting/actionable — don't report routine tweets.
