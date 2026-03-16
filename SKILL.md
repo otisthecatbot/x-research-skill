@@ -27,6 +27,21 @@ cd ~/clawd/skills/x-research
 source ~/.config/env/global.env
 ```
 
+### Research (Hybrid: X API + xAI synthesis)
+
+```bash
+bun run x-search.ts research "<question>" [options]
+```
+
+Uses X API v2 for deterministic tweet retrieval, then xAI for higher-quality synthesis over the retrieved evidence.
+
+Common options:
+- `--quality` (min 10 likes post-filter)
+- `--pages N` (default 2)
+- `--limit N` (display limit)
+- `--save` (save markdown to `~/clawd/drafts/`)
+- `--json` / `--markdown`
+
 ### Search
 
 ```bash
@@ -108,15 +123,38 @@ When doing deep research (not just a quick search), follow this loop:
 
 ### 1. Decompose the Question into Queries
 
-Turn the research question into 3-5 keyword queries using X search operators:
+Turn the research question into 2-4 targeted keyword queries. Every research task MUST include at least two of these query types:
 
-- **Core query**: Direct keywords for the topic
-- **Expert voices**: `from:` specific known experts
-- **Pain points**: Keywords like `(broken OR bug OR issue OR migration)`
-- **Positive signal**: Keywords like `(shipped OR love OR fast OR benchmark)`
-- **Links**: `url:github.com` or `url:` specific domains
+- **Core signal query**: Direct keywords for the topic, sorted by likes to find highest-signal content
+- **Skeptical/contrarian query** (MANDATORY): Always include one query specifically targeting criticism, problems, or contrarian views. Use keywords like `(overrated OR problem OR criticism OR wrong OR skeptic OR bearish OR scam OR concern OR risk OR decline)`. This prevents echo-chamber results.
+- **Expert voices**: `from:` specific known experts in the domain
+- **Specific angle query**: Target a specific sub-topic or expected signal that the core query might miss. Use narrow keywords rather than broad ones.
+
+**CRITICAL: Broad vs Narrow Question Strategy**
+
+Before constructing queries, classify the question:
+
+- **Narrow question** (about ONE specific project/event/person): Use 1 core query + 1 contrarian query. Example: "What happened with DeepSeek?" → search DeepSeek directly.
+- **Broad ecosystem question** (about a category, ecosystem, or trend): NEVER use a single broad query. Instead, decompose into 3-4 targeted sub-queries, each targeting a specific named project, protocol, or angle. Example: "What are the most serious crypto x AI projects?" → search each major project by name ("Bittensor", "Ritual inference", "Render GPU", "ERC-8183 agent") rather than "crypto AI projects".
+- **Ecosystem pulse question** ("What's new in X ecosystem?"): Split into functional angles: (1) protocol launches/upgrades, (2) metrics/TVL/volume, (3) developer tooling, (4) institutional/adoption signals. Use specific project names when known.
+
+For broad questions, the WRONG approach is: `"crypto AI projects" --pages 2` (returns noise).
+The RIGHT approach is: multiple specific queries like `"Bittensor TAO"`, `"Ritual inference"`, `"Render GPU compute"`, `"ERC-8183 OR x402 agent"` (returns targeted signal).
+
+**Domain-specific query guidance:**
+
+- **Crypto/DeFi**: Name specific protocols. Search for named projects + metrics/events. Use `--min-likes 5` (not higher) for niche protocols to avoid missing real signal.
+- **Tech/Dev tools**: Search for specific tool names + sentiment keywords. Include comparison queries.
+- **Finance/Macro**: Search for specific instruments, platforms (Polymarket, Kalshi), or data points.
+- **Sports/Niche**: Use community-specific terminology. Lower `--min-likes` threshold (3-5) for smaller communities.
+- **Social/Cultural**: Cast a wider net but use engagement sorting to surface quality takes.
+
+Query construction rules:
+- **Narrow > broad**: `"Bittensor revenue TAO"` beats `"crypto AI DePIN"`. Specific queries surface better signal.
 - **Noise reduction**: `-is:retweet` (auto-added), add `-is:reply` if needed
-- **Crypto spam**: Add `-airdrop -giveaway -whitelist` if crypto topics flooding
+- **Crypto noise**: Add `-airdrop -giveaway -whitelist -pump` for crypto topics
+- **Don't over-filter**: If a topic is niche, use fewer exclusion operators and lower `--min-likes` to avoid empty results. When in doubt, start with `--min-likes 3` and increase only if results are noisy.
+- **Links for substance**: `has:links` surfaces tweets with resources rather than hot takes
 
 ### 2. Search and Extract
 
@@ -142,19 +180,29 @@ When tweets link to GitHub repos, blog posts, or docs, fetch with `web_fetch`. P
 
 ### 5. Synthesize
 
-Group findings by theme, not by query:
+Group findings by theme, not by query. Use this structure:
 
 ```
+## Key Findings
+
 ### [Theme/Finding Title]
-
 [1-2 sentence summary]
-
 - @username: "[key quote]" (NL, NI) [Tweet](url)
-- @username2: "[another perspective]" (NL, NI) [Tweet](url)
 
-Resources shared:
-- [Resource title](url) — [what it is]
+## Critical Takes & Contrarian Views
+[MANDATORY section — never omit. If no contrarian views were found in search results, explicitly state this as a gap and explain what criticism SHOULD exist but wasn't found. Ask: who would disagree with the dominant narrative and why?]
+
+## What's Missing
+[Note expected signals that weren't found and gaps in the discourse]
+
+## Bottom Line
+[2-3 sentences max. What should someone DO with this information?]
 ```
+
+Synthesis rules:
+- **Max 5-10 tweets per theme** — pick the most informative, not all of them
+- **Always attribute**: Include @username and engagement metrics
+- **Highlight disagreements**: When two credible voices disagree, surface both
 
 ### 6. Save
 
