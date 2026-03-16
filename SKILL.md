@@ -161,8 +161,9 @@ Query construction rules:
 Run each query via CLI. After each, assess:
 - Signal or noise? Adjust operators.
 - Key voices worth searching `from:` specifically?
-- Threads worth following via `thread` command?
+- Threads worth following via `thread` command? (Follow threads from tweets with 100+ likes or that hint at deeper analysis with "🧵", "thread", or numbered tweets)
 - Linked resources worth deep-diving with `web_fetch`?
+- **Adaptive query refinement**: If a search returns mostly noise, don't just proceed — immediately narrow the query. If it returns too few results, broaden with OR operators or lower --min-likes. Spend your query budget wisely.
 
 ### 3. Follow Threads
 
@@ -170,6 +171,7 @@ When a tweet has high engagement or is a thread starter:
 ```bash
 bun run x-search.ts thread <tweet_id>
 ```
+**When to follow threads**: Prioritize threads that (1) have 100+ likes and contain analysis rather than just a hot take, (2) are from recognizable domain experts, (3) promise data or evidence ("here's what I found", "I ran the numbers"). Skip threads that are just engagement-bait lists or promotional threads from project accounts.
 
 ### 4. Deep-Dive Linked Content
 
