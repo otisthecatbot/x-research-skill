@@ -22,7 +22,7 @@ GET https://api.x.com/2/tweets/search/all
 ```
 Searches the complete Post archive. Max 500 results per request. Available on **pay-per-use** (same credits as recent search) and Enterprise. Same query operators, same response format. 1,024-char query length (vs 512 for recent).
 
-**Note:** This skill currently only uses recent search. Full-archive is available on the same pay-per-use plan — no enterprise access required.
+**Skill behavior:** Recent search remains the default. Full-archive is opt-in via `--archive`; without `--start`/`--end` it defaults to the last 365 days and 500 tweets. With an explicit date range, archive searches default/cap at 10,000 tweets ($50 max) and require `--confirm-cost` when the estimate is above $10.
 
 ### Standard Query Params
 

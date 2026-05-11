@@ -17,7 +17,12 @@
  *   --sort likes|impressions|retweets|recent   Sort order (default: likes)
  *   --min-likes N              Filter by minimum likes
  *   --min-impressions N        Filter by minimum impressions
- *   --pages N                  Number of pages to fetch (default: 1, max 5)
+ *   --pages N                  Number of pages to fetch (default: 1, max 5; recent mode)
+ *   --archive                  Use full-archive search (opt-in)
+ *   --start YYYY-MM-DD         Archive start date
+ *   --end YYYY-MM-DD           Archive end date
+ *   --max-tweets N             Archive total tweet cap (default 500 or 10000 with date range)
+ *   --confirm-cost             Required for archive searches estimated above $10
  *   --no-replies               Exclude replies
  *   --no-retweets              Exclude retweets (added by default)
  *   --limit N                  Max results to display (default: 15)
@@ -93,16 +98,64 @@ async function cmdSearch() {
   let pages = Math.min(parseInt(getOpt("pages") || "1"), 5);
   let limit = parseInt(getOpt("limit") || "15");
   const since = getOpt("since");
+  const archive = getFlag("archive") || getFlag("all");
+  const startOpt = getOpt("start");
+  const endOpt = getOpt("end");
+  const maxTweetsOpt = getOpt("max-tweets");
+  const confirmCost = getFlag("confirm-cost");
   const noReplies = getFlag("no-replies");
   const noRetweets = getFlag("no-retweets");
   const save = getFlag("save");
   const asJson = getFlag("json");
   const asMarkdown = getFlag("markdown");
 
+  const hasArchiveDateRange = Boolean(startOpt || endOpt);
+  const archiveDefaultStart = new Date(Date.now() - 365 * 86_400_000).toISOString();
+
+  function normalizeEndDate(date: string | undefined): string | undefined {
+    if (!date) return undefined;
+    const requested = date.includes("T")
+      ? new Date(date)
+      : new Date(`${date}T23:59:59.000Z`);
+    const latestAllowed = new Date(Date.now() - 15_000);
+    return (requested > latestAllowed ? latestAllowed : requested).toISOString();
+  }
+
   // Quick mode overrides
   if (quick) {
     pages = 1;
     limit = Math.min(limit, 10);
+  }
+
+  let archiveMaxTweets: number | undefined;
+  let archivePages: number | undefined;
+  let archiveStart: string | undefined;
+  let archiveEnd: string | undefined;
+
+  if (archive) {
+    const requestedMaxTweets = parseInt(maxTweetsOpt || (hasArchiveDateRange ? "10000" : "500"));
+    if (!Number.isFinite(requestedMaxTweets) || requestedMaxTweets < 10) {
+      console.error("--max-tweets must be an integer >= 10");
+      process.exit(1);
+    }
+    archiveMaxTweets = hasArchiveDateRange
+      ? Math.min(requestedMaxTweets, 10000)
+      : Math.min(requestedMaxTweets, 500);
+    archivePages = Math.ceil(archiveMaxTweets / 500);
+    archiveStart = startOpt || (hasArchiveDateRange ? undefined : archiveDefaultStart);
+    archiveEnd = normalizeEndDate(endOpt);
+
+    const estimatedCost = archiveMaxTweets * 0.005;
+    if (hasArchiveDateRange && estimatedCost > 50) {
+      console.error("Archive date-range search is capped at 10,000 tweets / $50 max.");
+      process.exit(1);
+    }
+    if (estimatedCost > 10 && !confirmCost) {
+      console.error(
+        `Estimated max cost is $${estimatedCost.toFixed(2)} (${archiveMaxTweets} tweets). Re-run with --confirm-cost to proceed.`
+      );
+      process.exit(1);
+    }
   }
 
   // Everything after "search" that isn't a flag is the query
@@ -133,7 +186,9 @@ async function cmdSearch() {
   const cacheTtlMs = quick ? 3_600_000 : 900_000;
 
   // Check cache (cache key does NOT include quick flag — shared between modes)
-  const cacheParams = `sort=${sortOpt}&pages=${pages}&since=${since || "7d"}`;
+  const cacheParams = archive
+    ? `archive=true&sort=${sortOpt}&start=${archiveStart || ""}&end=${archiveEnd || ""}&maxTweets=${archiveMaxTweets}`
+    : `archive=false&sort=${sortOpt}&pages=${pages}&since=${since || "7d"}`;
   const cached = cache.get(query, cacheParams, cacheTtlMs);
   let tweets: api.Tweet[];
 
@@ -142,9 +197,14 @@ async function cmdSearch() {
     console.error(`(cached — ${tweets.length} tweets)`);
   } else {
     tweets = await api.search(query, {
-      pages,
+      pages: archive ? archivePages : pages,
+      maxResults: archive ? 500 : 100,
+      maxTweets: archive ? archiveMaxTweets : undefined,
       sortOrder: sortOpt === "recent" ? "recency" : "relevancy",
-      since: since || undefined,
+      since: archive ? undefined : since || undefined,
+      archive,
+      start: archiveStart,
+      end: archiveEnd,
     });
     cache.set(query, cacheParams, tweets);
   }
@@ -211,9 +271,12 @@ async function cmdSearch() {
 
   // Stats to stderr
   const filtered = rawTweetCount !== tweets.length ? ` → ${tweets.length} after filters` : "";
-  const sinceLabel = since ? ` | since ${since}` : "";
+  const sinceLabel = archive
+    ? ` | archive${archiveStart ? ` from ${archiveStart}` : ""}${archiveEnd ? ` to ${archiveEnd}` : ""}`
+    : since ? ` | since ${since}` : "";
+  const pageLabel = archive ? `${archivePages} auto page(s), max ${archiveMaxTweets} tweets` : `${pages} page(s)`;
   console.error(
-    `${rawTweetCount} tweets${filtered} | sorted by ${sortOpt} | ${pages} page(s)${sinceLabel}`
+    `${rawTweetCount} tweets${filtered} | sorted by ${sortOpt} | ${pageLabel}${sinceLabel}`
   );
 }
 
@@ -395,7 +458,12 @@ Search options:
   --since 1h|3h|12h|1d|7d   Time filter (default: last 7 days)
   --min-likes N              Filter minimum likes
   --min-impressions N        Filter minimum impressions
-  --pages N                  Pages to fetch, 1-5 (default: 1)
+  --pages N                  Pages to fetch, 1-5 (default: 1; recent mode)
+  --archive                  Use full-archive search (opt-in)
+  --start YYYY-MM-DD         Archive start date
+  --end YYYY-MM-DD           Archive end date
+  --max-tweets N             Archive total cap (default 500, or 10000 with date range)
+  --confirm-cost             Required for archive searches estimated above $10
   --limit N                  Results to display (default: 15)
   --quick                    Quick mode: 1 page, max 10 results, auto noise
                              filter, 1hr cache TTL, cost summary

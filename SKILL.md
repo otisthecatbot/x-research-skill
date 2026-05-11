@@ -9,7 +9,7 @@ description: >
   "/x-research", (2) user is working on something where recent X discourse would provide
   useful context (new library releases, API changes, product launches, cultural events,
   industry drama), (3) user wants to find what devs/experts/community thinks about a topic.
-  NOT for: posting tweets or account management. Note: currently uses recent search (last 7 days). Full-archive search is available on the same pay-per-use X API plan but not yet implemented in this skill.
+  NOT for: posting tweets or account management. Default search uses recent search (last 7 days). Full-archive search is opt-in with `--archive`, defaults to the last 365 days / 500 tweets, and supports explicit date ranges up to 10,000 tweets with cost confirmation above $10.
 ---
 
 # X Research
@@ -35,10 +35,15 @@ bun run x-search.ts search "<query>" [options]
 
 **Options:**
 - `--sort likes|impressions|retweets|recent` — sort order (default: likes)
-- `--since 1h|3h|12h|1d|7d` — time filter (default: last 7 days). Also accepts minutes (`30m`) or ISO timestamps.
+- `--since 1h|3h|12h|1d|7d` — recent-search time filter (default: last 7 days). Also accepts minutes (`30m`) or ISO timestamps.
+- `--archive` / `--all` — opt into full-archive search (`/2/tweets/search/all`)
+- `--start YYYY-MM-DD` — archive start date
+- `--end YYYY-MM-DD` — archive end date; date-only values are treated as end-of-day UTC
+- `--max-tweets N` — archive total cap; default 500 without date range, default/cap 10,000 with date range
+- `--confirm-cost` — required for archive searches with estimated max cost above $10
 - `--min-likes N` — filter by minimum likes
 - `--min-impressions N` — filter by minimum impressions
-- `--pages N` — pages to fetch, 1-5 (default: 1, 100 tweets/page)
+- `--pages N` — recent-search pages to fetch, 1-5 (default: 1, 100 tweets/page). Archive pages are calculated automatically from `--max-tweets`.
 - `--limit N` — max results to display (default: 15)
 - `--quick` — quick mode: 1 page, max 10 results, auto noise filter (`-is:retweet -is:reply`), 1hr cache, cost summary
 - `--from <username>` — shorthand for `from:username` in query
@@ -59,6 +64,12 @@ bun run x-search.ts search "$BNKR (revenue OR fees)" --min-likes 5
 bun run x-search.ts search "BNKR" --quick
 bun run x-search.ts search "BNKR" --from voidcider --quick
 bun run x-search.ts search "AI agents" --quality --quick
+
+# Full archive: opt-in, last 365 days, max 500 tweets (~$2.50 max)
+bun run x-search.ts search '"Re Protocol" "Nexus Mutual"' --archive
+
+# Full archive with explicit date range: max 10,000 tweets / $50 cap; requires --confirm-cost above $10
+bun run x-search.ts search '"Re Protocol" "Nexus Mutual"' --archive --start 2023-01-01 --end 2026-05-11 --confirm-cost
 ```
 
 ### Profile

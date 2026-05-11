@@ -160,27 +160,39 @@ async function apiGet(url: string): Promise<RawResponse> {
 }
 
 /**
- * Search recent tweets (last 7 days).
- * Note: Full-archive search (/2/tweets/search/all) is available on the same
- * pay-per-use plan (no enterprise required) but not yet implemented here.
+ * Search tweets. Defaults to recent search (last 7 days via X recent search).
+ * Set archive=true to use full-archive search (/2/tweets/search/all).
  */
 export async function search(
   query: string,
   opts: {
-    maxResults?: number;
+    maxResults?: number; // per request: recent max 100, archive max 500
     pages?: number;
+    maxTweets?: number; // total cap across pages
     sortOrder?: "relevancy" | "recency";
-    since?: string; // ISO 8601 timestamp or shorthand like "1h", "3h", "1d"
+    since?: string; // recent mode only: ISO 8601 timestamp or shorthand like "1h", "3h", "1d"
+    archive?: boolean;
+    start?: string; // archive mode: ISO/date start_time
+    end?: string; // archive mode: ISO/date end_time
   } = {}
 ): Promise<Tweet[]> {
-  const maxResults = Math.max(Math.min(opts.maxResults || 100, 100), 10);
+  const archive = opts.archive || false;
+  const perRequestMax = archive ? 500 : 100;
+  const maxResults = Math.max(Math.min(opts.maxResults || perRequestMax, perRequestMax), 10);
   const pages = opts.pages || 1;
+  const maxTweets = opts.maxTweets || pages * maxResults;
   const sort = opts.sortOrder || "relevancy";
   const encoded = encodeURIComponent(query);
+  const endpoint = archive ? "tweets/search/all" : "tweets/search/recent";
 
   // Build time filter
   let timeFilter = "";
-  if (opts.since) {
+  if (archive) {
+    const startTime = opts.start ? parseSince(opts.start) : null;
+    const endTime = opts.end ? parseSince(opts.end) : null;
+    if (startTime) timeFilter += `&start_time=${startTime}`;
+    if (endTime) timeFilter += `&end_time=${endTime}`;
+  } else if (opts.since) {
     const startTime = parseSince(opts.since);
     if (startTime) {
       timeFilter = `&start_time=${startTime}`;
@@ -190,11 +202,13 @@ export async function search(
   let allTweets: Tweet[] = [];
   let nextToken: string | undefined;
 
-  for (let page = 0; page < pages; page++) {
+  for (let page = 0; page < pages && allTweets.length < maxTweets; page++) {
     const pagination = nextToken
       ? `&pagination_token=${nextToken}`
       : "";
-    const url = `${BASE}/tweets/search/recent?query=${encoded}&max_results=${maxResults}&${FIELDS}&sort_order=${sort}${timeFilter}${pagination}`;
+    const remaining = maxTweets - allTweets.length;
+    const requestMax = Math.max(Math.min(maxResults, remaining), 10);
+    const url = `${BASE}/${endpoint}?query=${encoded}&max_results=${requestMax}&${FIELDS}&sort_order=${sort}${timeFilter}${pagination}`;
 
     const raw = await apiGet(url);
     const tweets = parseTweets(raw);
@@ -205,7 +219,7 @@ export async function search(
     if (page < pages - 1) await sleep(RATE_DELAY_MS);
   }
 
-  return allTweets;
+  return allTweets.slice(0, maxTweets);
 }
 
 /**
