@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased (2026-05-11)
+
+### Added
+- **Full-archive search is implemented and opt-in** via `--archive` / `--all`, using `/2/tweets/search/all`. Recent search remains the default.
+- Archive default with no date range: last 365 days, max 500 tweets, pages calculated automatically.
+- Explicit archive date ranges support `--start YYYY-MM-DD`, `--end YYYY-MM-DD`, and `--max-tweets`; default/cap is 10,000 tweets ($50 max).
+- Cost guardrail: archive searches estimated above $10 require `--confirm-cost`.
+
+### Changed
+- Cache keys now include archive/date/max-tweet parameters so recent and archive results do not collide.
+- Docs updated to distinguish recent `--pages` behavior from archive auto-pagination.
+
+
 ## v2.3.0 (2026-02-09)
 
 ### Fixed — Remove LLM Hallucinations
